@@ -8,25 +8,25 @@ import plotly.express as px
 import streamlit as st
 
 APP_TITLE = "Collecte de données – Examen"
-THEME = "violet"   # 👉 "violet" ou "rouge" (fond blanc dans les deux cas)
+THEME = "violet"   
 KOBO_URL = "https://ee.kobotoolbox.org/x/pj9B4Qlc"
 GOOGLE_URL = "https://docs.google.com/forms/d/e/1FAIpQLSd_oLAyF2laWI5L3JuBmkdxdjGE6Vd_Wb6JTepJK1ytr0fcGg/viewform?embedded=true"
 
 # "key" = mot présent dans le nom du fichier .xlsx du dépôt
 DATASETS = {
-    "📚 Books to Scrape": {
+    "Books to Scrape": {
         "key": "books",
         "desc": "Livres collectés sur books.toscrape.com avec Selenium.",
         "source": "https://books.toscrape.com",
         "color": "#6C5CE7",
     },
-    "🚗 Dakar Auto": {
+    "Dakar Auto": {
         "key": "dakar",
         "desc": "Annonces de véhicules collectées sur dakar-auto.com.",
         "source": "https://dakar-auto.com",
         "color": "#00B894",
     },
-    "🏠 Gaaraas": {
+    "Gaaraas": {
         "key": "gaaraas",
         "desc": "Annonces collectées sur gaaraas.com.",
         "source": "https://gaaraas.com",
@@ -35,25 +35,28 @@ DATASETS = {
 }
 
 PALETTES = {
-    "violet": {"primary": "#7C3AED", "secondary": "#A78BFA", "dark": "#5B21B6", "soft": "#F5F3FF",
+    "violet": {"primary": "#7C3AED", "secondary": "#A78BFA", "dark": "#5B21B6", "soft": "#17121F",
                "seq": ["#7C3AED", "#A78BFA", "#4C1D95", "#C4B5FD", "#6D28D9", "#DDD6FE"]},
-    "rouge": {"primary": "#DC2626", "secondary": "#F87171", "dark": "#B91C1C", "soft": "#FEF2F2",
+    "rouge": {"primary": "#DC2626", "secondary": "#F87171", "dark": "#B91C1C", "soft": "#1F1213",
               "seq": ["#DC2626", "#F87171", "#7F1D1D", "#FCA5A5", "#B91C1C", "#FECACA"]},
 }
 P = PALETTES[THEME]
 for _cfg in DATASETS.values():
     _cfg["color"] = P["primary"]
-px.defaults.template = "plotly_white"
+import plotly.io as pio
+pio.templates["plotly_dark"].layout.paper_bgcolor = "rgba(0,0,0,0)"
+pio.templates["plotly_dark"].layout.plot_bgcolor = "rgba(0,0,0,0)"
+px.defaults.template = "plotly_dark"
 px.defaults.color_discrete_sequence = P["seq"]
 
-st.set_page_config(page_title=APP_TITLE, page_icon="📊", layout="wide")
+st.set_page_config(page_title=APP_TITLE, page_icon=None, layout="wide")
 
 st.markdown(
     """
 <style>
-.stApp {background: #FFFFFF;}
+.stApp {background: #000000; color: #FFFFFF;}
 .block-container {padding-top: 1.5rem;}
-section[data-testid="stSidebar"] {background: __SOFT__; border-right: 1px solid __PRIMARY__33;}
+section[data-testid="stSidebar"] {background: __SOFT__; border-right: 1px solid __PRIMARY__66;}
 .hero {
     background: linear-gradient(135deg, __DARK__ 0%, __PRIMARY__ 55%, __SECONDARY__ 100%);
     padding: 2rem 2.2rem; border-radius: 20px; color: #FFFFFF; margin-bottom: 1.5rem;
@@ -64,13 +67,13 @@ section[data-testid="stSidebar"] {background: __SOFT__; border-right: 1px solid 
 .card {
     background: __SOFT__; border-radius: 16px; padding: 1.2rem 1.3rem;
     border-left: 6px solid var(--c, __PRIMARY__); margin-bottom: .8rem;
-    box-shadow: 0 2px 10px rgba(0,0,0,.05);
+    box-shadow: none;
 }
-.card h3 {margin: 0 0 .3rem; font-size: 1.15rem; color: __DARK__;}
-.card p {margin: 0; color: #444; font-size: .95rem;}
+.card h3 {margin: 0 0 .3rem; font-size: 1.15rem; color: __SECONDARY__;}
+.card p {margin: 0; color: #D9D9E3; font-size: .95rem;}
 div[data-testid="stMetric"] {
-    background: #FFFFFF; border: 1px solid __PRIMARY__33; border-top: 4px solid __PRIMARY__;
-    border-radius: 14px; padding: .9rem 1rem; box-shadow: 0 2px 10px rgba(0,0,0,.05);
+    background: __SOFT__; border: 1px solid __PRIMARY__66; border-top: 4px solid __PRIMARY__;
+    border-radius: 14px; padding: .9rem 1rem;
 }
 .stButton > button, .stDownloadButton > button, .stLinkButton > a {
     background: __PRIMARY__; color: #FFFFFF; border: none; border-radius: 10px;
@@ -95,6 +98,7 @@ def card(title, text, color=P["primary"]):
         f'<div class="card" style="--c:{color}"><h3>{title}</h3><p>{text}</p></div>',
         unsafe_allow_html=True,
     )
+
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 SKIP_CONVERT = ("url", "lien", "link", "image", "img", "tel", "phone", "id")
@@ -135,7 +139,7 @@ def sheets_of(path):
 
 
 def page_home():
-    hero("📊 " + APP_TITLE, "Dashboard global des données collectées par web scraping et par formulaires.")
+    hero(APP_TITLE, "Dashboard global des données collectées par web scraping et par formulaires.")
 
     rows = []
     for name, cfg in DATASETS.items():
@@ -166,12 +170,13 @@ def page_home():
             st.plotly_chart(fig, use_container_width=True)
         st.dataframe(summary, use_container_width=True, hide_index=True)
 
-    st.subheader("🗂️ Les sources")
+    st.subheader("Les sources")
     cols = st.columns(len(DATASETS))
     for col, (name, cfg) in zip(cols, DATASETS.items()):
         with col:
             card(name, cfg["desc"], cfg["color"])
             st.link_button("Voir le site source", cfg["source"], use_container_width=True)
+
 
 def page_dataset(name, cfg):
     hero(name, cfg["desc"])
@@ -191,7 +196,7 @@ def page_dataset(name, cfg):
 
     # ---- Filtres
     with st.sidebar:
-        st.markdown("### 🔎 Filtres")
+        st.markdown("### Filtres")
         if cat_cols:
             fcat = st.selectbox("Filtrer par", ["(aucun)"] + cat_cols)
             if fcat != "(aucun)":
@@ -213,7 +218,7 @@ def page_dataset(name, cfg):
     k3.metric("Colonnes numériques", len(num_cols))
     k4.metric("Valeurs manquantes", f"{df.isna().mean().mean() * 100:.1f} %")
 
-    tab1, tab2, tab3 = st.tabs(["📋 Données", "📈 Dashboard", "🧪 Qualité"])
+    tab1, tab2, tab3 = st.tabs(["Données", "Dashboard", "Qualité"])
 
     with tab1:
         q = st.text_input("Rechercher un mot", placeholder="ex : Toyota, Dakar, Poetry…")
@@ -222,7 +227,7 @@ def page_dataset(name, cfg):
             mask = df.astype(str).apply(lambda s: s.str.contains(q, case=False, na=False)).any(axis=1)
             view = df[mask]
         st.dataframe(view, use_container_width=True, height=450)
-        st.download_button("⬇️ Télécharger en CSV", view.to_csv(index=False).encode("utf-8-sig"),
+        st.download_button("Télécharger en CSV", view.to_csv(index=False).encode("utf-8-sig"),
                            file_name=f"{cfg['key']}.csv", mime="text/csv")
 
     with tab2:
@@ -278,13 +283,13 @@ def page_dataset(name, cfg):
 
 
 def page_forms():
-    hero("📝 Formulaires", "Accède aux outils de collecte du projet.")
+    hero("Formulaires", "Accède aux outils de collecte du projet.")
     c1, c2 = st.columns(2)
     with c1:
-        card("🟢 Formulaire KoboToolbox", "Collecte de données sur le terrain via Kobo.", P["primary"])
+        card("Formulaire KoboToolbox", "Collecte de données sur le terrain via Kobo.", P["primary"])
         st.link_button("https://ee.kobotoolbox.org/x/pj9B4Qlc", KOBO_URL, use_container_width=True)
     with c2:
-        card("🔵 Google", "Formulaire et document Google du projet.", P["secondary"])
+        card("Google", "Formulaire et document Google du projet.", P["secondary"])
         st.link_button("https://docs.google.com/forms/d/e/1FAIpQLSd_oLAyF2laWI5L3JuBmkdxdjGE6Vd_Wb6JTepJK1ytr0fcGg/viewform?embedded=true", GOOGLE_URL, use_container_width=True)
 
 
@@ -303,7 +308,7 @@ def show_output(out):
 
 
 def page_notebooks():
-    hero("📓 Notebooks", "Le code Selenium utilisé pour collecter les données, lisible directement ici.")
+    hero("Notebooks", "Le code Selenium utilisé pour collecter les données, lisible directement ici.")
     files = sorted(glob.glob(os.path.join(BASE_DIR, "*.ipynb")))
     if not files:
         st.warning("Aucun fichier .ipynb trouvé à côté de app.py.")
@@ -334,17 +339,17 @@ def page_notebooks():
                     show_output(out)
 
     with open(path, "rb") as f:
-        st.download_button("⬇️ Télécharger le notebook", f.read(), file_name=sel)
+        st.download_button("Télécharger le notebook", f.read(), file_name=sel)
 
 
-PAGES = {"🏠 Accueil": page_home}
+PAGES = {"Accueil": page_home}
 for _name, _cfg in DATASETS.items():
     PAGES[_name] = (lambda n=_name, c=_cfg: page_dataset(n, c))
-PAGES["📓 Notebooks"] = page_notebooks
-PAGES["📝 Formulaires"] = page_forms
+PAGES["Notebooks"] = page_notebooks
+PAGES["Formulaires"] = page_forms
 
 with st.sidebar:
-    st.markdown(f"## 📊 {APP_TITLE}")
+    st.markdown(f"## {APP_TITLE}")
     choice = st.radio("Navigation", list(PAGES.keys()), label_visibility="collapsed")
     st.divider()
 
