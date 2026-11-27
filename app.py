@@ -1,4 +1,6 @@
+import base64
 import glob
+import json
 import os
 
 import pandas as pd
@@ -7,9 +9,7 @@ import streamlit as st
 
 APP_TITLE = "Collecte de données – Examen"
 KOBO_URL = "https://ee.kobotoolbox.org/x/pj9B4Qlc"
-GOOGLE_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSd_oLAyF2laWI5L3JuBmkdxdjGE6Vd_Wb6JTepJK1ytr0fcGg/viewform?embedded=true"
-GOOGLE_DOCS_URL = "https://docs.google.com/forms/d/e/1FAIpQLSd_oLAyF2laWI5L3JuBmkdxdjGE6Vd_Wb6JTepJK1ytr0fcGg/viewform?embedded=true"
-GITHUB_URL = "https://github.com/FALLOUND669/examen_collection"
+GOOGLE_URL = "https://docs.google.com/forms/d/e/1FAIpQLSd_oLAyF2laWI5L3JuBmkdxdjGE6Vd_Wb6JTepJK1ytr0fcGg/viewform?embedded=true"
 
 DATASETS = {
     " Books to Scrape": {
@@ -18,7 +18,7 @@ DATASETS = {
         "source": "https://books.toscrape.com",
         "color": "#6C5CE7",
     },
-    " Dakar Auto": {
+    "Dakar Auto": {
         "key": "dakar",
         "desc": "Annonces de véhicules collectées sur dakar-auto.com.",
         "source": "https://dakar-auto.com",
@@ -111,6 +111,7 @@ def load(path, sheet=0):
 def sheets_of(path):
     return pd.ExcelFile(path).sheet_names
 
+
 def page_home():
     hero("📊 " + APP_TITLE, "Dashboard global des données collectées par web scraping et par formulaires.")
 
@@ -150,7 +151,6 @@ def page_home():
             card(name, cfg["desc"], cfg["color"])
             st.link_button("Voir le site source", cfg["source"], use_container_width=True)
 
-
 def page_dataset(name, cfg):
     hero(name, cfg["desc"])
     path = find_file(cfg["key"])
@@ -167,7 +167,7 @@ def page_dataset(name, cfg):
     num_cols = df.select_dtypes("number").columns.tolist()
     cat_cols = [c for c in df.columns if c not in num_cols and 1 < df[c].nunique() <= 60]
 
-    
+    # ---- Filtres
     with st.sidebar:
         st.markdown("### 🔎 Filtres")
         if cat_cols:
@@ -184,6 +184,7 @@ def page_dataset(name, cfg):
                     a, b = st.slider(fnum, lo, hi, (lo, hi))
                     df = df[df[fnum].between(a, b)]
 
+    # ---- KPIs
     k1, k2, k3, k4 = st.columns(4)
     k1.metric("Lignes", f"{len(df):,}".replace(",", " "))
     k2.metric("Colonnes", df.shape[1])
@@ -255,23 +256,68 @@ def page_dataset(name, cfg):
 
 
 def page_forms():
-    hero("📝 Formulaires & documents", "Accède aux outils de collecte et à la documentation du projet.")
+    hero("📝 Formulaires", "Accède aux outils de collecte du projet.")
     c1, c2 = st.columns(2)
     with c1:
         card("🟢 Formulaire KoboToolbox", "Collecte de données sur le terrain via Kobo.", "#00B894")
         st.link_button("https://ee.kobotoolbox.org/x/pj9B4Qlc", KOBO_URL, use_container_width=True)
-        card("📄 Google Docs", "Document de présentation / rapport du projet.", "#FDCB6E")
-        st.link_button("https://docs.google.com/forms/d/e/1FAIpQLSd_oLAyF2laWI5L3JuBmkdxdjGE6Vd_Wb6JTepJK1ytr0fcGg/viewform?embedded=true", GOOGLE_DOCS_URL, use_container_width=True)
     with c2:
-        card(" Google Forms", "Questionnaire en ligne pour la collecte.", "#0984E3")
-        st.link_button("https://docs.google.com/forms/d/e/1FAIpQLSd_oLAyF2laWI5L3JuBmkdxdjGE6Vd_Wb6JTepJK1ytr0fcGg/viewform?embedded=true", GOOGLE_FORM_URL, use_container_width=True)
-        card(" Code source GitHub", "Notebooks Selenium et fichiers Excel.", "#6C5CE7")
-        st.link_button("Voir le dépôt GitHub", GITHUB_URL, use_container_width=True)
+        card("🔵 Google", "Formulaire et document Google du projet.", "#0984E3")
+        st.link_button("https://docs.google.com/forms/d/e/1FAIpQLSd_oLAyF2laWI5L3JuBmkdxdjGE6Vd_Wb6JTepJK1ytr0fcGg/viewform?embedded=true", GOOGLE_URL, use_container_width=True)
 
-PAGES = {" Accueil": page_home}
+def show_output(out):
+    kind = out.get("output_type")
+    if kind == "stream":
+        st.code("".join(out.get("text", []))[:3000])
+    elif kind in ("execute_result", "display_data"):
+        data = out.get("data", {})
+        if "image/png" in data:
+            st.image(base64.b64decode(data["image/png"]))
+        elif "text/plain" in data:
+            st.code("".join(data["text/plain"])[:3000])
+    elif kind == "error":
+        st.error(f"{out.get('ename', 'Erreur')} : {out.get('evalue', '')}")
+
+
+def page_notebooks():
+    hero("📓 Notebooks", "Le code Selenium utilisé pour collecter les données, lisible directement ici.")
+    files = sorted(glob.glob(os.path.join(BASE_DIR, "*.ipynb")))
+    if not files:
+        st.warning("Aucun fichier .ipynb trouvé à côté de app.py.")
+        return
+    names = [os.path.basename(f) for f in files]
+    sel = st.selectbox("Choisir un notebook", names)
+    path = files[names.index(sel)]
+    with open(path, encoding="utf-8") as f:
+        nb = json.load(f)
+    cells = nb.get("cells", [])
+
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Cellules", len(cells))
+    c2.metric("Cellules de code", sum(c["cell_type"] == "code" for c in cells))
+    show_out = c3.toggle("Afficher les résultats", True)
+    st.divider()
+
+    for cell in cells:
+        src = "".join(cell.get("source", []))
+        if not src.strip():
+            continue
+        if cell["cell_type"] == "markdown":
+            st.markdown(src)
+        elif cell["cell_type"] == "code":
+            st.code(src, language="python")
+            if show_out:
+                for out in cell.get("outputs", []):
+                    show_output(out)
+
+    with open(path, "rb") as f:
+        st.download_button("⬇️ Télécharger le notebook", f.read(), file_name=sel)
+
+PAGES = {"🏠 Accueil": page_home}
 for _name, _cfg in DATASETS.items():
     PAGES[_name] = (lambda n=_name, c=_cfg: page_dataset(n, c))
-PAGES[" Formulaires"] = page_forms
+PAGES["📓 Notebooks"] = page_notebooks
+PAGES["📝 Formulaires"] = page_forms
 
 with st.sidebar:
     st.markdown(f"## 📊 {APP_TITLE}")
