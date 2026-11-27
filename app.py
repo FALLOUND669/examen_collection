@@ -8,23 +8,25 @@ import plotly.express as px
 import streamlit as st
 
 APP_TITLE = "Collecte de données – Examen"
+THEME = "violet"   # 👉 "violet" ou "rouge" (fond blanc dans les deux cas)
 KOBO_URL = "https://ee.kobotoolbox.org/x/pj9B4Qlc"
 GOOGLE_URL = "https://docs.google.com/forms/d/e/1FAIpQLSd_oLAyF2laWI5L3JuBmkdxdjGE6Vd_Wb6JTepJK1ytr0fcGg/viewform?embedded=true"
 
+# "key" = mot présent dans le nom du fichier .xlsx du dépôt
 DATASETS = {
-    " Books to Scrape": {
+    "📚 Books to Scrape": {
         "key": "books",
         "desc": "Livres collectés sur books.toscrape.com avec Selenium.",
         "source": "https://books.toscrape.com",
         "color": "#6C5CE7",
     },
-    "Dakar Auto": {
+    "🚗 Dakar Auto": {
         "key": "dakar",
         "desc": "Annonces de véhicules collectées sur dakar-auto.com.",
         "source": "https://dakar-auto.com",
         "color": "#00B894",
     },
-    " Gaaraas": {
+    "🏠 Gaaraas": {
         "key": "gaaraas",
         "desc": "Annonces collectées sur gaaraas.com.",
         "source": "https://gaaraas.com",
@@ -32,30 +34,51 @@ DATASETS = {
     },
 }
 
+PALETTES = {
+    "violet": {"primary": "#7C3AED", "secondary": "#A78BFA", "dark": "#5B21B6", "soft": "#F5F3FF",
+               "seq": ["#7C3AED", "#A78BFA", "#4C1D95", "#C4B5FD", "#6D28D9", "#DDD6FE"]},
+    "rouge": {"primary": "#DC2626", "secondary": "#F87171", "dark": "#B91C1C", "soft": "#FEF2F2",
+              "seq": ["#DC2626", "#F87171", "#7F1D1D", "#FCA5A5", "#B91C1C", "#FECACA"]},
+}
+P = PALETTES[THEME]
+for _cfg in DATASETS.values():
+    _cfg["color"] = P["primary"]
+px.defaults.template = "plotly_white"
+px.defaults.color_discrete_sequence = P["seq"]
+
 st.set_page_config(page_title=APP_TITLE, page_icon="📊", layout="wide")
 
 st.markdown(
     """
 <style>
+.stApp {background: #FFFFFF;}
 .block-container {padding-top: 1.5rem;}
+section[data-testid="stSidebar"] {background: __SOFT__; border-right: 1px solid __PRIMARY__33;}
 .hero {
-    background: linear-gradient(135deg, #6C5CE7 0%, #0984E3 100%);
-    padding: 2rem 2.2rem; border-radius: 20px; color: white; margin-bottom: 1.5rem;
-    box-shadow: 0 10px 30px rgba(108,92,231,.25);
+    background: linear-gradient(135deg, __DARK__ 0%, __PRIMARY__ 55%, __SECONDARY__ 100%);
+    padding: 2rem 2.2rem; border-radius: 20px; color: #FFFFFF; margin-bottom: 1.5rem;
+    box-shadow: 0 10px 30px __PRIMARY__44;
 }
-.hero h1 {margin: 0; font-size: 2.1rem; color: white;}
-.hero p {margin: .4rem 0 0; opacity: .92; font-size: 1.05rem;}
+.hero h1 {margin: 0; font-size: 2.1rem; color: #FFFFFF;}
+.hero p {margin: .4rem 0 0; opacity: .95; font-size: 1.05rem; color: #FFFFFF;}
 .card {
-    background: rgba(128,128,128,.08); border-radius: 16px; padding: 1.2rem 1.3rem;
-    border-left: 6px solid var(--c, #6C5CE7); margin-bottom: .8rem;
+    background: __SOFT__; border-radius: 16px; padding: 1.2rem 1.3rem;
+    border-left: 6px solid var(--c, __PRIMARY__); margin-bottom: .8rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,.05);
 }
-.card h3 {margin: 0 0 .3rem; font-size: 1.15rem;}
-.card p {margin: 0; opacity: .85; font-size: .95rem;}
+.card h3 {margin: 0 0 .3rem; font-size: 1.15rem; color: __DARK__;}
+.card p {margin: 0; color: #444; font-size: .95rem;}
 div[data-testid="stMetric"] {
-    background: rgba(128,128,128,.08); border-radius: 14px; padding: .9rem 1rem;
+    background: #FFFFFF; border: 1px solid __PRIMARY__33; border-top: 4px solid __PRIMARY__;
+    border-radius: 14px; padding: .9rem 1rem; box-shadow: 0 2px 10px rgba(0,0,0,.05);
 }
+.stButton > button, .stDownloadButton > button, .stLinkButton > a {
+    background: __PRIMARY__; color: #FFFFFF; border: none; border-radius: 10px;
+}
+.stLinkButton > a:hover, .stDownloadButton > button:hover {background: __DARK__; color: #FFFFFF;}
 </style>
-""",
+""".replace("__PRIMARY__", P["primary"]).replace("__SECONDARY__", P["secondary"])
+      .replace("__DARK__", P["dark"]).replace("__SOFT__", P["soft"]),
     unsafe_allow_html=True,
 )
 
@@ -67,12 +90,11 @@ def hero(title, subtitle):
     )
 
 
-def card(title, text, color="#6C5CE7"):
+def card(title, text, color=P["primary"]):
     st.markdown(
         f'<div class="card" style="--c:{color}"><h3>{title}</h3><p>{text}</p></div>',
         unsafe_allow_html=True,
     )
-
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 SKIP_CONVERT = ("url", "lien", "link", "image", "img", "tel", "phone", "id")
@@ -259,11 +281,12 @@ def page_forms():
     hero("📝 Formulaires", "Accède aux outils de collecte du projet.")
     c1, c2 = st.columns(2)
     with c1:
-        card("🟢 Formulaire KoboToolbox", "Collecte de données sur le terrain via Kobo.", "#00B894")
+        card("🟢 Formulaire KoboToolbox", "Collecte de données sur le terrain via Kobo.", P["primary"])
         st.link_button("https://ee.kobotoolbox.org/x/pj9B4Qlc", KOBO_URL, use_container_width=True)
     with c2:
-        card("🔵 Google", "Formulaire et document Google du projet.", "#0984E3")
+        card("🔵 Google", "Formulaire et document Google du projet.", P["secondary"])
         st.link_button("https://docs.google.com/forms/d/e/1FAIpQLSd_oLAyF2laWI5L3JuBmkdxdjGE6Vd_Wb6JTepJK1ytr0fcGg/viewform?embedded=true", GOOGLE_URL, use_container_width=True)
+
 
 def show_output(out):
     kind = out.get("output_type")
@@ -312,6 +335,7 @@ def page_notebooks():
 
     with open(path, "rb") as f:
         st.download_button("⬇️ Télécharger le notebook", f.read(), file_name=sel)
+
 
 PAGES = {"🏠 Accueil": page_home}
 for _name, _cfg in DATASETS.items():
