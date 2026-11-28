@@ -8,27 +8,26 @@ import plotly.express as px
 import streamlit as st
 
 APP_TITLE = "Collecte de données – Examen"
-THEME = "violet"   
+THEME = "violet"   # "violet" ou "rouge"
 KOBO_URL = "https://ee.kobotoolbox.org/x/pj9B4Qlc"
 GOOGLE_URL = "https://docs.google.com/forms/d/e/1FAIpQLSd_oLAyF2laWI5L3JuBmkdxdjGE6Vd_Wb6JTepJK1ytr0fcGg/viewform?embedded=true"
 
-# "key" = mot présent dans le nom du fichier .xlsx du dépôt
 DATASETS = {
     "Books to Scrape": {
         "key": "books",
-        "desc": "Livres collectés sur books.toscrape.com avec Selenium.",
+        "desc": "Livres collectés sur books.toscrape.com avec un outil de scraping sans code (no code).",
         "source": "https://books.toscrape.com",
         "color": "#6C5CE7",
     },
     "Dakar Auto": {
         "key": "dakar",
-        "desc": "Annonces de véhicules collectées sur dakar-auto.com.",
+        "desc": "Annonces de véhicules collectées sur dakar-auto.com avec un outil de scraping sans code (no code).",
         "source": "https://dakar-auto.com",
         "color": "#00B894",
     },
     "Gaaraas": {
         "key": "gaaraas",
-        "desc": "Annonces collectées sur gaaraas.com.",
+        "desc": "Annonces collectées sur gaaraas.com avec un outil de scraping sans code (no code).",
         "source": "https://gaaraas.com",
         "color": "#E17055",
     },
@@ -344,13 +343,13 @@ def page_notebooks():
 
 PAGES = {"Accueil": page_home}
 for _name, _cfg in DATASETS.items():
-    PAGES[_name] = (lambda n=_name, c=_cfg: page_dataset(n, c))
-PAGES["Notebooks"] = page_notebooks
-PAGES["Formulaires"] = page_forms
+    PAGES[f"Données scrapées (no code) : {_name}"] = (lambda n=_name, c=_cfg: page_dataset(n, c))
+PAGES["Scraping avec code : Notebooks"] = page_notebooks
+PAGES["Formulaires de collecte"] = page_forms
 
 with st.sidebar:
-    st.markdown(f"## {APP_TITLE}")
-    choice = st.radio("Navigation", list(PAGES.keys()), label_visibility="collapsed")
+    st.markdown("## Fonctionnalités")
+    choice = st.selectbox("Options", list(PAGES.keys()))
     st.divider()
 
 PAGES[choice]()
